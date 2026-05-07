@@ -40,11 +40,14 @@ dataset = r"D:\ML Practice\140k-real-and-fake-faces\real_vs_fake\real-vs-fake\tr
 
 training_transforms = transforms.Compose([
     transforms.Resize((224,224)),
-    transforms.ToTensor() #makes the image (c,h,w), a channel is RGB
+    transforms.ToTensor(), #makes the image (c,h,w), a channel is RGB
+    transforms.Normalize(
+        mean = [0.5210, 0.4261, 0.3808],
+        std = [0.2274, 0.2519, 0.2529]
+    )
 ])
 
 #fake faces dataset
-
 train_dataset = torchvision.datasets.ImageFolder(root = dataset, transform = training_transforms)
 train_loader = torch.utils.data.DataLoader(dataset = train_dataset, batch_size=32, shuffle=False)
 
@@ -52,7 +55,7 @@ train_loader = torch.utils.data.DataLoader(dataset = train_dataset, batch_size=3
 #gets our overall mean and std for training
 def get_mean_and_std(loader):
     mean = 0
-    std = 0
+    mean_sq = 0
     total_images = 0
     for images, _ in loader:
         batch_size = images.size(0) #gets total amount of images in our testing batch
@@ -60,21 +63,22 @@ def get_mean_and_std(loader):
         images = images.view(batch_size, images.size(1), -1) # transforms from (b,c,h,w) to (b,c,h*w)
 
         mean += images.mean(2).sum(0) #gets the mean of all pizels across all channels
-        std += images.std(2).sum(0)
+        mean_sq += (images ** 2).mean(2).sum(0) #squares the pixel value, averages squared pixels per image, total squared mean per channel accross batch
 
         total_images += batch_size
         print(total_images)
 
     mean /= total_images
-    std /= total_images
+    mean_sq /= total_images
+
+    std = (mean_sq - mean **2) ** 0.5 #varience formula
 
     print("mean: ", mean)
     print("std: ", std)
 
+    #mean:  tensor([0.5210, 0.4261, 0.3808])
+    #std:  tensor([0.2774, 0.2519, 0.2529])
+
 
     return mean, std
-
 get_mean_and_std(train_loader)
-
-# mean:  tensor([0.5210, 0.4261, 0.3808])
-#std:  tensor([0.2468, 0.2215, 0.2189])
